@@ -78,15 +78,6 @@ option{color:#000}
 </head>
 <body>
 
-<section id="welcome" class="page hide">
-  <h2 style="padding-left:0">Ma'lumotlaringiz</h2>
-  <input id="w-name" placeholder="Ismingiz">
-  <input id="w-phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
-  <button class="add" style="width:100%;padding:14px;margin-bottom:10px" onclick="locate()">📍 Lokatsiyani aniqlash</button>
-  <p id="loc" style="margin-bottom:14px;color:#777">Lokatsiya hali aniqlanmagan</p>
-  <button class="cart" style="position:static;width:100%" onclick="save()">Davom etish</button>
-</section>
-
 <section id="home">
   <div class="hero">
     <div class="sign"><span>B4</span> Pizza Mario</div>
@@ -113,8 +104,7 @@ option{color:#000}
   <h2 style="padding-left:0">Buyurtma</h2>
   <div id="items"></div>
   <select id="type"><option>Yetkazib berish</option><option>Olib ketish</option></select>
-  <input id="client" placeholder="Ismingiz">
-  <input id="phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
+  <p style="margin-bottom:10px">Ism va raqamingiz ro'yxatdan olingan.</p>
   <button class="cart" style="position:static;width:100%" onclick="send()">Buyurtma berish</button>
 </section>
 
@@ -129,8 +119,8 @@ option{color:#000}
 const products = [
   {id:1, cat:"Kombo", name:"4 ta Hot-Dog", info:"4 xil sousli hot-dog", price:48000, icon:"🌭🌭"},
   {id:2, cat:"Kombo", name:"Kombo 4 tasi", info:"O'zingiz tanlagan 4 ta hot-dog", price:59000, icon:"🌭🍟"},
-  {id:3, cat:"Hot-doglar", name:"Klassik", info:"Sosiska, ketchup, xantal", price:15000, icon:"🌭"},
-  {id:4, cat:"Hot-doglar", name:"Achchiq", info:"Xalapeno va achchiq sous", price:18000, icon:"🌶️"},
+  {id:3, cat:"Menyular", name:"Klassik", info:"Sosiska, ketchup, xantal", price:15000, icon:"🌭"},
+  {id:4, cat:"Menyular", name:"Achchiq", info:"Xalapeno va achchiq sous", price:18000, icon:"🌶️"},
   {id:5, cat:"Ichimliklar", name:"Cola 0.5", info:"Muzdek", price:8000, icon:"🥤"},
   {id:6, cat:"Ichimliklar", name:"Choy", info:"Issiq", price:4000, icon:"🍵"}
 ];
@@ -152,9 +142,8 @@ function change(id, d){
 }
 function show(p){
   page = p;
-  ["welcome","home","profile","order"].forEach(s => $(s).classList.toggle("hide", s !== p));
+  ["home","profile","order"].forEach(s => $(s).classList.toggle("hide", s !== p));
   ["home","profile"].forEach(s => $("n-"+s).classList.toggle("on", s === p));
-  $("nav").classList.toggle("hide", p === "welcome");
   render(); scrollTo(0,0);
 }
 const total = () => products.reduce((s,p) => s + p.price * (cart[p.id] || 0), 0);
@@ -174,27 +163,23 @@ function render(){
 }
 
 function send(){
-  const client = $("client").value.trim(), phone = $("phone").value.trim(), type = $("type").value;
-  if(!client) return alert("Ismingizni kiriting");
+  const type = $("type").value;
   if(!total()) return alert("Savat bo'sh");
-  if(phone.replace(/\D/g,"").length < 9) return alert("Telefon raqamni kiriting");
   if(type === "Yetkazib berish" && !geo){ locate(); return alert("Lokatsiya aniqlanmadi. Ruxsat bering va qayta bosing."); }
-  const data = JSON.stringify({items:cart, client, phone, type, geo});
+  const data = JSON.stringify({items:cart, type, geo});
   if(tg?.initData !== undefined && tg.platform !== "unknown") tg.sendData(data);
   else alert("Ilovani Telegram ichida oching");
 }
 let geo = null;
 function setGeo(lat, lon){
   geo = {lat, lon};
-  $("loc").textContent = "✅ Lokatsiya aniqlandi";
 }
-const geoFail = () => $("loc").textContent = "Lokatsiya olinmadi. Telefonda ruxsat bering va qayta bosing.";
+const geoFail = () => {};
 function browserGeo(){
   if(!navigator.geolocation) return geoFail();
   navigator.geolocation.getCurrentPosition(p => setGeo(p.coords.latitude, p.coords.longitude), geoFail, {enableHighAccuracy:true, timeout:15000});
 }
 function locate(){
-  $("loc").textContent = "Aniqlanmoqda...";
   const lm = tg?.LocationManager;
   if(!lm || !tg.isVersionAtLeast("8.0")) return browserGeo();
   const get = () => {
@@ -203,20 +188,7 @@ function locate(){
   };
   lm.isInited ? get() : lm.init(get);
 }
-function save(){
-  const client = $("w-name").value.trim(), phone = $("w-phone").value.trim();
-  if(!client) return alert("Ismingizni kiriting");
-  if(phone.replace(/\D/g,"").length < 9) return alert("Telefon raqamni kiriting");
-  $("client").value = client; $("phone").value = phone;
-  try { localStorage.setItem("user", JSON.stringify({client, phone})); } catch(e) {}
-  show("home");
-}
-try {
-  const u = JSON.parse(localStorage.getItem("user") || "{}");
-  $("w-name").value = u.client || tg?.initDataUnsafe?.user?.first_name || "";
-  $("w-phone").value = u.phone || "";
-} catch(e) {}
-show("welcome");
+show("home");
 locate();
 </script>
 <script>
