@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mazza Dog</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:#fff;color:#1d1610;padding-bottom:150px}
+button{border:0;background:none;font:inherit;color:inherit;cursor:pointer}
+.hero{background:linear-gradient(#e8461f,#eebd62);border-radius:0 0 36px 36px;padding:18px;color:#fff}
+.glass{background:#ffffff26;border:1px solid #ffffff66;border-radius:26px;padding:18px}
+.coins b{font-size:30px;display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.row button{height:130px;color:#fff;font-weight:700;font-size:17px}
+.tabs{display:flex;gap:10px;overflow-x:auto;padding:18px;position:sticky;top:0;background:#fff;z-index:2}
+.tabs button{white-space:nowrap;padding:12px 20px;border-radius:30px;background:#f3f3f3;font-weight:700}
+.tabs button.on{background:#ec732c;color:#fff}
+h2{padding:0 18px 12px;font-size:28px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 18px}
+.card{border-radius:22px;box-shadow:0 3px 18px #0000000f;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pic{font-size:56px;text-align:center;padding:12px 0}
+.card small{color:#777;flex:1}
+.add,.qty{background:#fdeee2;border-radius:14px;padding:9px;font-weight:700;display:flex;justify-content:space-around;align-items:center}
+.qty button{font-size:22px;width:36px}
+.nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:#eeeeeee6;padding:6px;border-radius:40px;z-index:3}
+.nav button{padding:10px 28px;border-radius:30px;font-size:22px}
+.nav button.on{background:#ec732c}
+.cart{position:fixed;bottom:86px;left:18px;right:18px;background:#ec732c;color:#fff;padding:16px;border-radius:18px;font-weight:700;z-index:3}
+.page{padding:18px}
+.box{background:#f3f3f3;border-radius:20px;padding:18px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px}
+input,select{width:100%;padding:14px;border:1px solid #ddd;border-radius:14px;margin-bottom:10px;font-size:16px;background:#fff;color:#1d1610}
+.hide{display:none}
+</style>
+</head>
+<body>
+
+<section id="welcome" class="page hide">
+  <h2 style="padding-left:0">Ma'lumotlaringiz</h2>
+  <input id="w-name" placeholder="Ismingiz">
+  <input id="w-phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
+  <button class="add" style="width:100%;padding:14px;margin-bottom:10px" onclick="locate()">📍 Lokatsiyani aniqlash</button>
+  <p id="loc" style="margin-bottom:14px;color:#777">Lokatsiya hali aniqlanmagan</p>
+  <button class="cart" style="position:static;width:100%" onclick="save()">Davom etish</button>
+</section>
+
+<section id="home">
+  <div class="hero">
+    <div class="glass coins"><b>🪙 0</b>Mazza koinlar</div>
+    <div class="row">
+      <button class="glass" onclick="show('order')">📍<br>Yetkazib berish</button>
+      <button class="glass" onclick="pick('Kombo')">🌭🥤<br>Kombo</button>
+    </div>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <h2 id="title"></h2>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="profile" class="page hide">
+  <h2 id="name" style="padding-left:0">Mehmon</h2>
+  <div class="box">🔥 Mening bonuslarim <b>0</b></div>
+  <div class="box">🧾 Buyurtmalar tarixi <span>Tez orada</span></div>
+  <div class="box">🇺🇿 Til <span>O'zbekcha</span></div>
+  <div class="box">📱 Ilova haqida <span>1.0</span></div>
+</section>
+
+<section id="order" class="page hide">
+  <h2 style="padding-left:0">Buyurtma</h2>
+  <div id="items"></div>
+  <select id="type"><option>Yetkazib berish</option><option>Olib ketish</option></select>
+  <input id="client" placeholder="Ismingiz">
+  <input id="phone" type="tel" placeholder="Telefon: +998 90 123 45 67">
+  <button class="cart" style="position:static;width:100%" onclick="send()">Buyurtma berish</button>
+</section>
+
+<button class="cart hide" id="cart" onclick="show('order')"></button>
+<nav class="nav" id="nav">
+  <button id="n-home" class="on" onclick="show('home')">🏠</button>
+  <button id="n-profile" onclick="show('profile')">👤</button>
+</nav>
+
+<script>
+// Mahsulotlar. Narx yoki id o'zgarsa, bot.py dagi MENU ni ham o'zgartiring.
+const products = [
+  {id:1, cat:"Kombo", name:"4 ta Hot-Dog", info:"4 xil sousli hot-dog", price:48000, icon:"🌭🌭"},
+  {id:2, cat:"Kombo", name:"Kombo 4 tasi", info:"O'zingiz tanlagan 4 ta hot-dog", price:59000, icon:"🌭🍟"},
+  {id:3, cat:"Hot-doglar", name:"Klassik", info:"Sosiska, ketchup, xantal", price:15000, icon:"🌭"},
+  {id:4, cat:"Hot-doglar", name:"Achchiq", info:"Xalapeno va achchiq sous", price:18000, icon:"🌶️"},
+  {id:5, cat:"Ichimliklar", name:"Cola 0.5", info:"Muzdek", price:8000, icon:"🥤"},
+  {id:6, cat:"Ichimliklar", name:"Choy", info:"Issiq", price:4000, icon:"🍵"}
+];
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+document.getElementById("name").textContent = tg?.initDataUnsafe?.user?.first_name || "Mehmon";
+
+const $ = id => document.getElementById(id);
+const money = n => n.toLocaleString("ru-RU") + " so'm";
+const cats = [...new Set(products.map(p => p.cat))];
+let active = cats[0], cart = {}, page = "home";
+
+function pick(c){ active = c; render(); }
+function change(id, d){
+  cart[id] = Math.max(0, Math.min(50, (cart[id] || 0) + d));
+  if(!cart[id]) delete cart[id];
+  render();
+}
+function show(p){
+  page = p;
+  ["welcome","home","profile","order"].forEach(s => $(s).classList.toggle("hide", s !== p));
+  ["home","profile"].forEach(s => $("n-"+s).classList.toggle("on", s === p));
+  $("nav").classList.toggle("hide", p === "welcome");
+  render(); scrollTo(0,0);
+}
+const total = () => products.reduce((s,p) => s + p.price * (cart[p.id] || 0), 0);
+const stepper = id => `<div class="qty"><button onclick="change(${id},-1)">−</button>${cart[id]}<button onclick="change(${id},1)">+</button></div>`;
+
+function render(){
+  $("tabs").innerHTML = cats.map(c => `<button class="${c===active?'on':''}" onclick="pick('${c}')">${c}</button>`).join("");
+  $("title").textContent = active;
+  $("grid").innerHTML = products.filter(p => p.cat === active).map(p => `
+    <div class="card"><div class="pic">${p.icon}</div><b>${p.name}</b><small>${p.info}</small><b>${money(p.price)}</b>
+    ${cart[p.id] ? stepper(p.id) : `<button class="add" onclick="change(${p.id},1)">+ Qo'shish</button>`}</div>`).join("");
+  $("items").innerHTML = products.filter(p => cart[p.id]).map(p =>
+    `<div class="box"><div><b>${p.name}</b><br>${money(p.price * cart[p.id])}</div>${stepper(p.id)}</div>`).join("")
+    || `<div class="box">Savat bo'sh</div>`;
+  $("cart").textContent = "🛒 Savat: " + money(total());
+  $("cart").classList.toggle("hide", !total() || page !== "home");
+}
+
+function send(){
+  const client = $("client").value.trim(), phone = $("phone").value.trim(), type = $("type").value;
+  if(!client) return alert("Ismingizni kiriting");
+  if(!total()) return alert("Savat bo'sh");
+  if(phone.replace(/\D/g,"").length < 9) return alert("Telefon raqamni kiriting");
+  if(type === "Yetkazib berish" && !geo){ locate(); return alert("Lokatsiya aniqlanmadi. Ruxsat bering va qayta bosing."); }
+  const data = JSON.stringify({items:cart, client, phone, type, geo});
+  if(tg?.initData !== undefined && tg.platform !== "unknown") tg.sendData(data);
+  else alert("Ilovani Telegram ichida oching");
+}
+let geo = null;
+function setGeo(lat, lon){
+  geo = {lat, lon};
+  $("loc").textContent = "✅ Lokatsiya aniqlandi";
+}
+const geoFail = () => $("loc").textContent = "Lokatsiya olinmadi. Telefonda ruxsat bering va qayta bosing.";
+function browserGeo(){
+  if(!navigator.geolocation) return geoFail();
+  navigator.geolocation.getCurrentPosition(p => setGeo(p.coords.latitude, p.coords.longitude), geoFail, {enableHighAccuracy:true, timeout:15000});
+}
+function locate(){
+  $("loc").textContent = "Aniqlanmoqda...";
+  const lm = tg?.LocationManager;
+  if(!lm || !tg.isVersionAtLeast("8.0")) return browserGeo();
+  const get = () => {
+    if(!lm.isLocationAvailable) return browserGeo();
+    lm.getLocation(d => d ? setGeo(d.latitude, d.longitude) : geoFail());
+  };
+  lm.isInited ? get() : lm.init(get);
+}
+function save(){
+  const client = $("w-name").value.trim(), phone = $("w-phone").value.trim();
+  if(!client) return alert("Ismingizni kiriting");
+  if(phone.replace(/\D/g,"").length < 9) return alert("Telefon raqamni kiriting");
+  $("client").value = client; $("phone").value = phone;
+  try { localStorage.setItem("user", JSON.stringify({client, phone})); } catch(e) {}
+  show("home");
+}
+try {
+  const u = JSON.parse(localStorage.getItem("user") || "{}");
+  $("w-name").value = u.client || tg?.initDataUnsafe?.user?.first_name || "";
+  $("w-phone").value = u.phone || "";
+} catch(e) {}
+show("welcome");
+locate();
+</script>
+</body>
+</html>
